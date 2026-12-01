@@ -1,5 +1,5 @@
 // Guarda os arquivos do app no aparelho para funcionar sem internet.
-const VERSAO='bento-v1';
+const VERSAO='bento-v2';
 const ARQUIVOS=['./',
   './ajuda.css',
   './ajuda.js',

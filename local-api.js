@@ -53,13 +53,22 @@ if(FB&&familia) primeiraSync=(async()=>{
     let falta=LISTAS.length+1, avisar=null;
     const primeira=new Promise(ok=>{avisar=ok;setTimeout(ok,6000)});
     const mudou=()=>{clearTimeout(mudou.t);mudou.t=setTimeout(()=>{if(window.aoSincronizar)window.aoSincronizar()},250)};
-    f.onSnapshot(f.doc(raiz,'meta','config'),s=>{if(s.exists())mem.config=s.data();salvarLocal('config');mudou();if(--falta===0)avisar()},e=>erroSync(e));
-    LISTAS.forEach(t=>{let primeiro=true;
-      f.onSnapshot(f.collection(raiz,t),async s=>{
+    let cfgPrim=true;f.onSnapshot(f.doc(raiz,'meta','config'),{includeMetadataChanges:true},s=>{
+      if(!s.exists()&&s.metadata.fromCache&&mem.config.configurado)return;
+      if(s.exists())mem.config=s.data();else if(cfgPrim&&mem.config.configurado)f.setDoc(s.ref,mem.config).catch(erroSync);
+      salvarLocal('config');mudou();if(cfgPrim){cfgPrim=false;if(--falta===0)avisar()}},e=>erroSync(e));
+    LISTAS.forEach(t=>{let primeiro=true, migrado=false;
+      const marca=()=>{if(primeiro){primeiro=false;if(--falta===0)avisar()}};
+      f.onSnapshot(f.collection(raiz,t),{includeMetadataChanges:true},async s=>{
+        // Nuvem vazia e registros já feitos neste aparelho (antes de ligar a sincronização): sobe tudo.
+        if(!migrado&&s.empty&&mem[t].length){ if(s.metadata.fromCache) return; migrado=true;
+          for(const r of mem[t]){if(t==='fotos'){const b=db&&await tx('fotos','readonly',x=>x.get(r.id));if(b){const img=await blobParaDataURL(b);if(img.length<950000)f.setDoc(f.doc(raiz,t,String(r.id)),{...r,img}).catch(erroSync)}}else f.setDoc(f.doc(raiz,t,String(r.id)),r).catch(erroSync)}
+          marca();return}
+        if(!s.metadata.fromCache) migrado=true;
+        if(s.metadata.hasPendingWrites===false&&s.docChanges({includeMetadataChanges:false}).length===0&&!primeiro){estado.sync='ok';return}
         const linhas=s.docs.map(d=>d.data());
         if(t==='fotos') for(const r of linhas){if(!urls.has(r.id)&&r.img){const b=await (await fetch(r.img)).blob();urls.set(r.id,URL.createObjectURL(b));tx('fotos','readwrite',x=>x.put(b,r.id))} delete r.img}
-        mem[t]=linhas; salvarLocal(t); estado.sync='ok'; mudou();
-        if(primeiro){primeiro=false;if(--falta===0)avisar()}
+        mem[t]=linhas; salvarLocal(t); estado.sync='ok'; mudou(); marca();
       },e=>erroSync(e))});
     await primeira;
   }catch(e){erroSync(e)}
