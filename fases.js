@@ -302,11 +302,12 @@ function desenharLeite(){
 $('#btnExtr').onclick=()=>{abrirModal(`<h2>Extração</h2><label>Lado</label><div class="ml" style="grid-template-columns:repeat(3,1fr)">${['E','D','ambos'].map(v=>`<button class="sec" data-ld="${v}">${v==='ambos'?'Os dois':'Peito '+v}</button>`).join('')}</div>
   <label>Quantidade (ml)</label><div class="ml">${[30,50,60,80,100,120,150,180].map(v=>`<button class="sec" data-ml="${v}">${v}</button>`).join('')}</div><input type="number" inputmode="numeric" id="exMl" placeholder="outro valor">
   <label>Para onde vai</label><div class="ml" style="grid-template-columns:repeat(3,1fr)">${['geladeira','congelador','usou na hora'].map(v=>`<button class="sec" data-dest="${v}">${v}</button>`).join('')}</div>
+  <label>Quando</label><input type="datetime-local" id="exQuando" value="${iso().slice(0,16)}">
   <div class="mbotoes"><button class="prim" id="exOk">Salvar</button><button class="sec" onclick="fecharModal()">Cancelar</button></div>`);
   const s={ld:null,ml:null,dest:'geladeira'}; $('[data-dest="geladeira"]').classList.add('prim');
   $('#modalCard').onclick=e=>{const b=e.target.closest('[data-ld],[data-ml],[data-dest]');if(!b)return;const k=Object.keys(b.dataset)[0];s[k]=k==='ml'?+b.dataset.ml:b.dataset[k];$$(`[data-${k}]`).forEach(x=>x.classList.toggle('prim',x===b))};
-  $('#exOk').onclick=()=>{const q=+$('#exMl').value||s.ml;if(!q)return toast('Informe os ml');fecharModal();
-    registrar({tipo:'extracao',detalhe:s.ld,qtd:q,nota:s.dest,fim:s.dest==='usou na hora'?iso():null},`Extração ${q} ml · ${s.dest}`)}};
+  $('#exOk').onclick=()=>{const q=+$('#exMl').value||s.ml;if(!q)return toast('Informe os ml');const qd=$('#exQuando').value;const ini=qd?qd+':00':iso();fecharModal();
+    registrar({tipo:'extracao',detalhe:s.ld,qtd:q,nota:s.dest,inicio:ini,fim:s.dest==='usou na hora'?ini:null},`Extração ${q} ml · ${s.dest}`)}};
 $('#btnEstoque').onclick=()=>{$('#estoqueLista').scrollIntoView({behavior:'smooth',block:'center'})};
 
 // ---------- tummy time ----------
